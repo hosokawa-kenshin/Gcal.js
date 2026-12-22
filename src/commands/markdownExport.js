@@ -1,4 +1,5 @@
 import enquirer from 'enquirer';
+import keyBindings from 'enquirer/lib/combos.js';
 import { authorize } from '../services/authService.js';
 import { fetchCalendars, fetchEventsForExport } from '../services/calendarService.js';
 import { createCalendarChoices } from '../ui/calendarChoices.js';
@@ -115,7 +116,11 @@ export async function runMarkdownExport(args) {
 
     const ids = await runPrompt(new MultiSelect({
       ...promptTerminal,
-      message: '出力するカレンダー（↑↓ で移動、Space で選択、Enter で確定）',
+      message: '出力するカレンダー（↑↓・Ctrl+N/P・j/k で移動、Space で選択、Enter で確定）',
+      actions: {
+        ctrl: { ...keyBindings.ctrl, n: 'down', p: 'up' },
+        keys: { ...keyBindings.keys, j: 'down', k: 'up' },
+      },
       indicator: { on: '[x]', off: '[ ]' },
       pointer: { on: '›', off: ' ' },
       choices: createCalendarChoices(calendars).map(({ id, label }) => ({ name: id, message: label })),
