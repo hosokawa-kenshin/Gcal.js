@@ -28,10 +28,13 @@ export function getDefaultDateRange(today = new Date()) {
   return { startDate: formatLocalDate(start), endDate: formatLocalDate(today) };
 }
 
-function isValidDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);
+export function normalizeDate(value) {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
+  if (!match) return null;
+  const [, year, month, day] = match;
+  const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  const date = new Date(`${iso}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(iso) ? iso : null;
 }
 
 async function runPrompt(prompt) {
@@ -64,10 +67,12 @@ function promptDate(message, initialValue, earliestDate) {
       this.cursor = initialValue.length;
     },
     validate(value) {
-      if (!isValidDate(value)) return '実在する日付を YYYY-MM-DD 形式で入力してください。';
-      if (earliestDate && value < earliestDate) return '終了日は開始日以降にしてください。';
+      const date = normalizeDate(value);
+      if (!date) return '実在する日付を入力してください（例: 2026-1-1）。';
+      if (earliestDate && date < earliestDate) return '終了日は開始日以降にしてください。';
       return true;
     },
+    result: normalizeDate,
   }));
 }
 
@@ -118,8 +123,8 @@ export async function runMarkdownExport(args) {
     }));
 
     const defaults = getDefaultDateRange();
-    const startDate = await promptDate('開始日 (YYYY-MM-DD)', defaults.startDate);
-    const endDate = await promptDate('終了日 (YYYY-MM-DD)', defaults.endDate, startDate);
+    const startDate = await promptDate('開始日 (例: 2026-1-1)', defaults.startDate);
+    const endDate = await promptDate('終了日 (例: 2026-1-1)', defaults.endDate, startDate);
     const selectedIds = new Set(ids);
     const selectedCalendars = calendars.filter(({ id }) => selectedIds.has(id));
     const events = await fetchEventsForExport(auth, selectedCalendars, startDate, endDate);

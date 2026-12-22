@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatMarkdownExport, getDefaultDateRange } from '../src/commands/markdownExport.js';
+import { formatMarkdownExport, getDefaultDateRange, normalizeDate } from '../src/commands/markdownExport.js';
 import { fetchEventsForExport } from '../src/services/calendarService.js';
+
+test('md accepts optional zero padding and returns sortable dates', () => {
+  for (const input of ['2026-1-1', '2026-01-1', '2026-1-01', '2026-01-01']) {
+    assert.equal(normalizeDate(input), '2026-01-01');
+  }
+  assert.ok(normalizeDate('2026-9-30') < normalizeDate('2026-10-1'));
+  assert.equal(normalizeDate('2024-2-29'), '2024-02-29');
+});
+
+test('md rejects invalid dates and malformed input', () => {
+  for (const input of ['2026-2-29', '2026-4-31', '2026-13-1', '2026-1-0', '26-1-1', '2026-001-1', '2026/1/1']) {
+    assert.equal(normalizeDate(input), null, input);
+  }
+});
 
 test('the default range covers one calendar month with the previous month end as a fallback', () => {
   assert.deepEqual(getDefaultDateRange(new Date(2024, 2, 31)), {
